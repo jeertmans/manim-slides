@@ -332,7 +332,7 @@ class PresentationConfig(BaseModel):
     @classmethod
     def from_file(cls, path: Path) -> "PresentationConfig":
         """Read a presentation configuration from a file."""
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             obj = json.load(f)
 
             slides = obj.setdefault("slides", [])
@@ -349,8 +349,20 @@ class PresentationConfig(BaseModel):
 
     def to_file(self, path: Path) -> None:
         """Dump the presentation configuration to a file."""
+        # The rendered files are all the presenter needs. The original src
+        # may only exist on the machine that rendered the slides.
+        data = self.model_dump(mode="json", exclude={"slides": {"__all__": {"src"}}})
+        folder = path.absolute().parent
+        for slide in data["slides"]:
+            for key in ("file", "rev_file"):
+                media = Path(slide[key]).absolute()
+                if media.is_relative_to(folder):
+                    # Existing readers resolve paths from the slides folder's parent.
+                    media = media.relative_to(folder.parent)
+                slide[key] = media.as_posix()
+
         with open(path, "w", encoding="utf-8") as f:
-            f.write(self.model_dump_json(indent=2))
+            json.dump(data, f, ensure_ascii=False, indent=2)
 
     def copy_to(
         self,
