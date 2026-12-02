@@ -1,10 +1,10 @@
 import hashlib
+import multiprocessing
 import os
 import shutil
 import tempfile
 from collections.abc import Iterator
 from itertools import pairwise
-from multiprocessing import Pool
 from pathlib import Path
 from typing import Any, TypeVar, cast
 
@@ -236,7 +236,9 @@ def reverse_video_file(
                 src_file.with_stem("rev_" + src_file.stem) for src_file in src_files
             ]
 
-            with Pool(num_processes, maxtasksperchild=1) as pool:
+            with multiprocessing.get_context("spawn").Pool(
+                num_processes, maxtasksperchild=1
+            ) as pool:
                 for _ in tqdm(
                     pool.imap_unordered(
                         reverse_video_file_in_one_chunk,
