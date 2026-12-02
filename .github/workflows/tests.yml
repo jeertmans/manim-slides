@@ -106,7 +106,7 @@ jobs:
       if: matrix.os == 'ubuntu-latest'
       run: |
         sudo apt-get update
-        sudo apt-get install build-essential python3-dev libcairo2-dev libpango1.0-dev ffmpeg freeglut3-dev xvfb
+        sudo apt-get install -y build-essential python3-dev libcairo2-dev libpango1.0-dev ffmpeg freeglut3-dev xvfb libegl1 libgl1 libxkbcommon0 libdbus-1-3
         nohup Xvfb $DISPLAY &
 
     - name: Install Windows dependencies
@@ -129,6 +129,8 @@ jobs:
 
   markdown-link-check:
     runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: --max-http-header-size=65536
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
