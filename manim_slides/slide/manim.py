@@ -177,19 +177,25 @@ class Slide(BaseSlide, Scene):
             # We need to postpone flushing *after* we saved slides
             config["flush_cache"] = False
 
-        super().render(*args, **kwargs)
-
-        config["max_files_cached"] = max_files_cached
+        try:
+            super().render(*args, **kwargs)
+        finally:
+            config["max_files_cached"] = max_files_cached
+            if flush_manim_cache:
+                config["flush_cache"] = True
 
         self._save_slides(
             use_cache=not (config["disable_caching"] or self.disable_caching),
-            flush_cache=self.flush_cache,
+            flush_cache=(flush_manim_cache or self.flush_cache),
             skip_reversing=self.skip_reversing,
         )
 
-        if flush_manim_cache:
-            # Only reachable before Manim v0.22, which removed this method
-            self.renderer.file_writer.flush_cache_directory()  # ty: ignore[unresolved-attribute]
+        if flush_manim_cache and (
+            flush_cache_directory := getattr(
+                self.renderer.file_writer, "flush_cache_directory", None
+            )
+        ):
+            flush_cache_directory()
 
 
 class ThreeDSlide(Slide, ThreeDScene):

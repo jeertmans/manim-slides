@@ -189,15 +189,22 @@ class ManimSlidesMagic(Magics):
                 if renderer is not None and renderer.window is not None:
                     renderer.window.close()
 
-            # Since Manim v0.22, 'config.output_file' is no longer set by rendering.
-            output_file = getattr(
-                scene.renderer.file_writer, "final_file_path", config["output_file"]
-            )
-            if output_file is None:
+            # Since Manim v0.22, rendering records the output path on
+            # 'file_writer.final_file_path' instead of mutating 'config.output_file'.
+            if "write_to_movie" in config:
+                output_file = config["output_file"]
+            else:
+                output_file = getattr(
+                    scene.renderer.file_writer, "final_file_path", None
+                )
+            if not output_file:
                 logger.info("No output file produced")
                 return
-
-            local_path = Path(output_file).relative_to(Path.cwd())
+            output_path = Path(output_file)
+            if output_path.is_dir():
+                logger.info("Image-sequence output is not displayed in notebooks")
+                return
+            local_path = output_path.relative_to(Path.cwd())
             tmpfile = (
                 Path(config["media_dir"]) / "jupyter" / f"{_generate_file_name()}.html"
             )
