@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## [Unreleased](https://github.com/jeertmans/manim-slides/compare/v5.7.0...HEAD)
 
+(unreleased-fixed)=
+### Fixed
+
+- Fixed multiple bugs and documentation typos across the codebase, including
+  unsorted segment order and double-dot filenames in `reverse_video_file`,
+  `ControlsBackArrows.visibly` renamed to `ControlsBackArrows.visible`,
+  `PowerPoint` `left`/`top` zero validation and image width EMU scaling (`9525`),
+  `--start-at 0,0` overriding `--sacn`/`--sasn`, `--flush_cache` forwarding to
+  `_save_slides`, `sys.argv` restoration on `manimlib` import errors, and
+  presenter counter padding.
+  [#711](https://github.com/jeertmans/manim-slides/pull/711)
+
 (v5.7.0)=
 ## [v5.7.0](https://github.com/jeertmans/manim-slides/compare/v5.6.0...v5.7.0)
 
