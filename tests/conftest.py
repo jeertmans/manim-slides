@@ -6,11 +6,21 @@ from pathlib import Path
 import pytest
 
 from manim_slides.config import PresentationConfig
+from manim_slides.logger import logger
 
 
 @pytest.fixture(scope="session")
 def tests_folder() -> Iterator[Path]:
     yield Path(__file__).parent.resolve(strict=True)
+
+
+@pytest.fixture(autouse=True)
+def preserve_logger_level() -> Iterator[None]:
+    old_level = logger.level
+    try:
+        yield
+    finally:
+        logger.setLevel(old_level)
 
 
 @pytest.fixture(scope="session")

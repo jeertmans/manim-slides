@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased-fixed)=
 ### Fixed
 
+- Fixed multiple bugs and documentation typos across the codebase, including
+  unsorted segment order and double-dot filenames in `reverse_video_file`,
+  `ControlsBackArrows.visibly` renamed to `ControlsBackArrows.visible`,
+  `PowerPoint` `left`/`top` zero validation and image width EMU scaling (`9525`),
+  `--start-at 0,0` overriding `--sacn`/`--sasn`, `--flush_cache` forwarding to
+  `_save_slides`, `sys.argv` restoration on `manimlib` import errors, and
+  presenter counter padding.
+  [#711](https://github.com/jeertmans/manim-slides/pull/711)
 - Fixed rendering with Manim v0.22, which removed the `write_to_movie` and `flush_cache` options, reads `max_files_cached` when the scene is created, and no longer sets `config.output_file` (used by the IPython magic).
   [@Derrekito](https://github.com/Derrekito) [#713](https://github.com/jeertmans/manim-slides/pull/713)
 
