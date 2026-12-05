@@ -189,11 +189,22 @@ class ManimSlidesMagic(Magics):
                 if renderer is not None and renderer.window is not None:
                     renderer.window.close()
 
-            if config["output_file"] is None:
+            # Since Manim v0.22, rendering records the output path on
+            # 'file_writer.final_file_path' instead of mutating 'config.output_file'.
+            if "write_to_movie" in config:
+                output_file = config["output_file"]
+            else:
+                output_file = getattr(
+                    scene.renderer.file_writer, "final_file_path", None
+                )
+            if not output_file:
                 logger.info("No output file produced")
                 return
-
-            local_path = Path(config["output_file"]).relative_to(Path.cwd())
+            output_path = Path(output_file)
+            if output_path.is_dir():
+                logger.info("Image-sequence output is not displayed in notebooks")
+                return
+            local_path = output_path.relative_to(Path.cwd())
             tmpfile = (
                 Path(config["media_dir"]) / "jupyter" / f"{_generate_file_name()}.html"
             )
@@ -204,7 +215,7 @@ class ManimSlidesMagic(Magics):
             tmpfile.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(local_path, tmpfile)
 
-            file_type = mimetypes.guess_type(config["output_file"])[0] or "video/mp4"
+            file_type = mimetypes.guess_type(output_file)[0] or "video/mp4"
             embed = config["media_embed"]
             if embed is None:
                 # videos need to be embedded when running in google colab.
