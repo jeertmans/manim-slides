@@ -1,3 +1,4 @@
+import logging
 import warnings
 from pathlib import Path
 
@@ -139,13 +140,21 @@ def test_convert_with_unknown_template_fails(slides_folder: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("extension", "expected_log"),
-    [("html", ""), ("pdf", ""), ("pptx", ""), ("ppt", "WARNING")],
+    ("extension", "expect_warning"),
+    [("html", False), ("pdf", False), ("pptx", False), ("ppt", True)],
 )
-def test_convert_auto(slides_folder: Path, extension: str, expected_log: str) -> None:
+def test_convert_auto(
+    slides_folder: Path,
+    extension: str,
+    expect_warning: bool,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     runner = CliRunner()
 
-    with runner.isolated_filesystem():
+    with (
+        runner.isolated_filesystem(),
+        caplog.at_level("WARNING", logger="manim-slides"),
+    ):
         results = runner.invoke(
             cli,
             [
@@ -155,9 +164,21 @@ def test_convert_auto(slides_folder: Path, extension: str, expected_log: str) ->
                 "--folder",
                 str(slides_folder),
             ],
+            env={"MANIM_SLIDES_VERBOSITY": "WARNING"},
         )
 
-        assert results.exit_code == 0, expected_log in results.output
+        assert results.exit_code == 0
+        warnings_logged = [
+            r.getMessage()
+            for r in caplog.records
+            if r.name == "manim-slides" and r.levelno >= logging.WARNING
+        ]
+        if expect_warning:
+            assert any(
+                "Could not guess conversion format" in msg for msg in warnings_logged
+            )
+        else:
+            assert warnings_logged == []
 
 
 def test_init() -> None:

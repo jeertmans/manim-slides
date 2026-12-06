@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -86,23 +87,66 @@ def test_present_start_at(args: tuple[str, ...]) -> None:
         assert results.stdout == ""
 
 
-def test_present_start_at_invalid(
-    args: tuple[str, ...], monkeypatch: pytest.MonkeyPatch
+def _manim_slides_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if r.name == "manim-slides" and r.levelno >= logging.WARNING
+    ]
+
+
+def test_present_start_at_zero(
+    args: tuple[str, ...], caplog: pytest.LogCaptureFixture
 ) -> None:
     runner = CliRunner()
 
-    # The "manim-slides" logger is a process-wide singleton whose level other
-    # CLI invocations (via `--verbosity`) may have raised, and whose captured
-    # output may be reformatted (e.g., wrapped) in ways that are hard to
-    # match reliably. Instead, the call itself is observed directly.
-    warnings = []
-    monkeypatch.setattr("manim_slides.present.player.logger.warning", warnings.append)
-
-    with runner.isolated_filesystem():
-        results = runner.invoke(present, ["BasicSlide", "--start-at", "0,1234", *args])
+    with (
+        runner.isolated_filesystem(),
+        caplog.at_level("WARNING", logger="manim-slides"),
+    ):
+        results = runner.invoke(
+            present,
+            [
+                "BasicSlide",
+                "--sacn",
+                "999",
+                "--sasn",
+                "999",
+                "--start-at",
+                "0,0",
+                *args,
+            ],
+            env={"MANIM_SLIDES_VERBOSITY": "WARNING"},
+        )
 
         assert results.exit_code == 0
-        assert any("Could not set slide index to 1234" in msg for msg in warnings)
+        assert results.stdout == ""
+        assert _manim_slides_warnings(caplog) == []
+
+
+def test_present_start_at_invalid(
+    args: tuple[str, ...], caplog: pytest.LogCaptureFixture
+) -> None:
+    runner = CliRunner()
+
+    # Override MANIM_SLIDES_VERBOSITY (set to "error" in CI) so Click's
+    # verbosity_option does not raise the logger level above WARNING before
+    # caplog captures the message.
+    with (
+        runner.isolated_filesystem(),
+        caplog.at_level("WARNING", logger="manim-slides"),
+    ):
+        results = runner.invoke(
+            present,
+            ["BasicSlide", "--start-at", "0,1234", *args],
+            env={"MANIM_SLIDES_VERBOSITY": "WARNING"},
+        )
+
+        assert results.exit_code == 0
+        assert any(
+            "Could not set slide index to 1234" in msg
+            for msg in _manim_slides_warnings(caplog)
+        )
 
 
 def test_present_start_at_scene_number(args: tuple[str, ...]) -> None:
