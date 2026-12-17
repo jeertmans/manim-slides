@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (unreleased)=
 ## [Unreleased](https://github.com/jeertmans/manim-slides/compare/v5.7.1...HEAD)
 
+(unreleased-fixed)=
+### Fixed
+
+- Fixed the presenter window being cropped when the slides' resolution exceeds the
+  window size in logical pixels (e.g., on high-DPI displays), and scaled image slides
+  to fit the window.
+
 (v5.7.1)=
 ## [v5.7.1](https://github.com/jeertmans/manim-slides/compare/v5.7.0...v5.7.1)
 
