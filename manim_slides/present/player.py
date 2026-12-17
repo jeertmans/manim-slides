@@ -2,13 +2,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from qtpy.QtCore import Qt, QTimer, QUrl, Signal, Slot
-from qtpy.QtGui import QCloseEvent, QIcon, QKeyEvent, QPixmap, QScreen
+from qtpy.QtGui import QCloseEvent, QIcon, QKeyEvent, QPixmap, QResizeEvent, QScreen
 from qtpy.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoFrame
 from qtpy.QtMultimediaWidgets import QVideoWidget
 from qtpy.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -19,6 +20,47 @@ from ..logger import logger
 from ..resources import *
 
 WINDOW_NAME = "Manim Slides"
+
+
+class ScaledPixmapLabel(QLabel):
+    """
+    A label that scales its pixmap to its own size.
+
+    Its size hint is ignored by layouts, so a large pixmap never forces the
+    label (and the window around it) to grow beyond the available space.
+    """
+
+    def __init__(
+        self,
+        aspect_ratio_mode: Qt.AspectRatioMode = Qt.AspectRatioMode.KeepAspectRatio,
+    ):
+        super().__init__()
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        self.aspect_ratio_mode = aspect_ratio_mode
+        self.__pixmap = QPixmap()
+
+    def setPixmap(self, pixmap: QPixmap) -> None:  # noqa: N802
+        self.__pixmap = pixmap
+        self.__update_pixmap()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self.__update_pixmap()
+
+    def __update_pixmap(self) -> None:
+        if self.__pixmap.isNull() or self.width() <= 0 or self.height() <= 0:
+            super().setPixmap(self.__pixmap)
+            return
+
+        ratio = self.devicePixelRatioF()
+        scaled = self.__pixmap.scaled(
+            self.size() * ratio,
+            self.aspect_ratio_mode,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        scaled.setDevicePixelRatio(ratio)
+        super().setPixmap(scaled)
 
 
 class Info(QWidget):
@@ -57,9 +99,7 @@ class Info(QWidget):
 
         current_layout.addWidget(self.main_video_widget)
 
-        self.main_image_label = QLabel()
-        self.main_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.main_image_label.setScaledContents(False)
+        self.main_image_label = ScaledPixmapLabel(aspect_ratio_mode)
         self.main_image_label.setMinimumSize(720, 480)
         self.main_image_label.hide()
         current_layout.addWidget(self.main_image_label)
@@ -259,11 +299,7 @@ class Player(QMainWindow):
         self.video_sink = self.video_widget.videoSink()
         self.video_widget.setAspectRatioMode(aspect_ratio_mode)
 
-        self.image_label = QLabel(self)
-        self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.image_label.setScaledContents(False)
-        w, h = self.current_presentation_config.resolution
-        self.image_label.setMinimumSize(w, h)
+        self.image_label = ScaledPixmapLabel(aspect_ratio_mode)
 
         # Use QStackedWidget to switch between video and image without layout recalculation
         self.media_stack = QStackedWidget()
@@ -474,11 +510,9 @@ class Player(QMainWindow):
             else:
                 self.media_player.play()
         else:
-            w, _ = self.current_presentation_config.resolution
             pixmap = QPixmap(url.toLocalFile())
-            scaled_pixmap = pixmap.scaledToWidth(w)
-            self.image_label.setPixmap(scaled_pixmap)
-            self.info.main_image_label.setPixmap(scaled_pixmap)
+            self.image_label.setPixmap(pixmap)
+            self.info.main_image_label.setPixmap(pixmap)
 
             self.media_player.stop()
 
