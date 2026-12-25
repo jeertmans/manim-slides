@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
+from qtpy.QtMultimedia import QMediaPlayer
 from qtpy.QtWidgets import QApplication
 
 from manim_slides.present import present
@@ -33,6 +34,21 @@ def test_present(args: tuple[str, ...]) -> None:
 
         assert results.exit_code == 0
         assert results.stdout == ""
+
+
+def test_present_without_multimedia_backend(
+    args: tuple[str, ...], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report unavailable video playback before entering the event loop."""
+    monkeypatch.setattr(QMediaPlayer, "isAvailable", lambda self: False)
+    monkeypatch.setattr(QApplication, "exec", lambda *args: 0)
+
+    result = CliRunner().invoke(present, ["BasicSlide", *args])
+
+    assert result.exit_code == 1
+    assert "Qt Multimedia" in result.output
+    assert "manim-slides checkhealth" in result.output
+    assert "manim-slides convert" in result.output
 
 
 def test_present_unexisting_slide(args: tuple[str, ...]) -> None:

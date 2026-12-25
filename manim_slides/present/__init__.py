@@ -8,7 +8,7 @@ from click import Context, Parameter
 from pydantic import ValidationError
 
 from ..commons import config_path_option, folder_path_option, verbosity_option
-from ..config import Config, PresentationConfig
+from ..config import Config, PresentationConfig, SlideType
 from ..logger import logger
 
 
@@ -356,6 +356,18 @@ def present(  # noqa: C901
         hide_info_window=should_hide_info_window,
         info_window_screen=info_window_screen,
     )
+
+    # Static images use a QLabel, but videos and GIFs need QMediaPlayer.
+    if not player.media_player.isAvailable() and any(
+        slide.type == SlideType.Video or slide.file.suffix.lower() == ".gif"
+        for presentation in presentation_configs
+        for slide in presentation.slides
+    ):
+        raise click.ClickException(
+            "Qt Multimedia cannot play videos because no playback backend is available. "
+            "Run 'manim-slides checkhealth' to identify the active Qt binding. "
+            "To present in a browser instead, use 'manim-slides convert SCENE slides.html'."
+        )
 
     player.show(screens)
 
