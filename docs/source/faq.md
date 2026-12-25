@@ -46,6 +46,24 @@ If you need to have some kind of interactivity, look
 at the preview feature coupled with the OpenGL renderer
 with ManimCE or ManimGL.
 
+### Qt reports "No QtMultimedia backends found"
+
+If the player cannot start video playback, run `manim-slides checkhealth`
+in the same environment as `manim-slides present`. Check the Python executable,
+Qt API and version. A Qt binding can load even when its multimedia plugin
+cannot. This affects video slides and animated GIFs.
+
+Try another [supported Qt binding](/installation)
+in a fresh environment. See [#446](https://github.com/jeertmans/manim-slides/issues/446)
+for reports from different platforms.
+
+To present the rendered slides without Qt, replace `SCENE` with the name
+of your scene and open the resulting file in a browser:
+
+```bash
+manim-slides convert SCENE slides.html
+```
+
 ### Slides go black when video finishes
 
 This is an issue with Qt,
