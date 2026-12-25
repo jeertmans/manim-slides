@@ -53,7 +53,7 @@ in the same environment as `manim-slides present`. Check the Python executable,
 Qt API and version. A Qt binding can load even when its multimedia plugin
 cannot. This affects video slides and animated GIFs.
 
-Try another [supported Qt binding](installation.md#when-you-need-a-qt-backend)
+Try another [supported Qt binding](/installation)
 in a fresh environment. See [#446](https://github.com/jeertmans/manim-slides/issues/446)
 for reports from different platforms.
 
